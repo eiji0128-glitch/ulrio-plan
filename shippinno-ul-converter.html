@@ -143,6 +143,13 @@ function isShippinnoNo(v){
   return !!m && looksLikeStamp(m[1]);
 }
 
+/* ULRIO・ポップアップリビング（Shopify）の出荷は、2026年12月から当社の仕組みで直接依頼し、
+   送り状番号も当社の仕組みで登録します。品名４には「ULRIO#1146」「PPL#1203」の形が入ります。
+   この行はシッピーノへ登録しないので、知らせを出さずに対象外にします。 */
+function isOwnShopifyNo(v){
+  return /^(ULRIO|PPL)#[0-9]+$/.test(v);
+}
+
 var lastBlob = null, lastName = "";
 
 /* ---------- 文字コードを判定して読む ---------- */
@@ -260,7 +267,7 @@ function process(dec, srcName){
 
   var telKnown = (iTel >= 0);
   var body = rows.slice(1);
-  var cands = [], hidden = 0;
+  var cands = [], hidden = 0, ownShopify = 0;
   for (var r=0; r<body.length; r++){
     var row  = body[r];
     var ship = cell(row, iShip);
@@ -272,12 +279,22 @@ function process(dec, srcName){
     /* 表に出すのは、品名４に値がある行と、当社の荷物の行。
        他社様の、シッピーノを通していない行（品名４が空で電話も違う）は表に出さない。 */
     if (ship === "" && !telOurs){ hidden++; continue; }
+    if (isOwnShopifyNo(ship)){ ownShopify++; continue; }
     cands.push({
       line: r+2, ship: ship, trk: trk, sender: snd,
       hasNo: hasNo, telOurs: telOurs, on: hasNo
     });
   }
 
+  if (!cands.some(function(c){ return c.hasNo; }) && ownShopify > 0){
+    lastBlob = null;
+    document.getElementById("result").className = "card";
+    document.getElementById("result").innerHTML =
+      '<h2>2. 結果</h2>' + msg("ok", "シッピーノへのアップロードは必要ありません。", [
+        "このファイルの当社の出荷 " + ownShopify + " 行は、ULRIO・ポップアップリビングの出荷です。送り状番号は当社の仕組みで登録しますので、このファイルはアップロードしなくて大丈夫です。"
+      ]);
+    return;
+  }
   if (!cands.some(function(c){ return c.hasNo; })){
     showFatal("シッピーノへ登録する出荷が1件も見つかりませんでした。", [
       "「品名４」にシッピーノ番号（例 202608261933-8jrqwywirokk）の形をした値が1件もありませんでした。",

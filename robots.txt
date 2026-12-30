@@ -29,3 +29,4 @@ Disallow: /goto-fukusou.html
 Disallow: /lzm-color-q/
 Disallow: /go-rm-b.html
 Disallow: /urabandai-activity.html
+Disallow: /urabandai-schedule.html
